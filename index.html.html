@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analisi Spettrale Tremori e Ipotesi Diagnostiche — WitMotion</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #475569;
+      --accent: #0369a1; --comp: #7c3aed; --border: #e2e8f0;
+      --high: #15803d; --high-bg: #dcfce7;
+      --med: #b45309; --med-bg: #fef3c7;
+      --low: #475569; --low-bg: #f1f5f9;
+    }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 24px; line-height: 1.5; }
+    .container { max-width: 1200px; margin: 0 auto; }
+    .topbar { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+    h1 { font-size: 1.45rem; margin: 0 0 4px 0; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin: 0; }
+    .privacy-pill { background: #e0f2fe; color: #075985; border: 1px solid #bae6fd; padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .section-title { font-size: 1.08rem; font-weight: 700; margin: 26px 0 12px 0; padding-bottom: 6px; border-bottom: 2px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .panel { background: var(--card); padding: 16px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 16px; }
+    .drop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .drop-box { display: flex; flex-direction: column; gap: 8px; }
+    .dropzone { border: 2px dashed #94a3b8; border-radius: 8px; padding: 13px 14px; text-align: center; cursor: pointer; background: #f1f5f9; font-size: 0.88rem; transition: 0.15s; }
+    .dropzone:hover { border-color: var(--accent); background: #e0f2fe; }
+    .dropzone.comp { border-color: #c4b5fd; background: #f5f3ff; }
+    .dropzone.comp:hover { border-color: var(--comp); background: #ede9fe; }
+    .dropzone strong { display: block; font-size: 0.94rem; margin-bottom: 2px; }
+    .sub-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: #f8fafc; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border); font-size: 0.82rem; }
+    .controls-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; padding-top: 8px; border-top: 1px solid var(--border); }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 0.76rem; font-weight: 600; color: var(--muted); }
+    .field small { font-size: 0.7rem; color: #64748b; }
+    select, input[type="number"], input[type="text"], button { padding: 7px 10px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 0.86rem; background: #fff; }
+    input[type="number"] { width: 66px; }
+    input[type="text"] { width: 175px; }
+    button { cursor: pointer; font-weight: 500; }
+    button.primary { background: var(--accent); color: #fff; border: none; font-weight: 600; }
+    button.secondary { background: #f1f5f9; color: var(--text); border: 1px solid #cbd5e1; }
+    button.demo { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; font-weight: 600; }
+    button.ghost { background: transparent; color: #dc2626; border: 1px solid #fecaca; font-size: 0.78rem; padding: 5px 8px; }
+    button:hover:not(:disabled) { filter: brightness(0.96); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+    .alert { padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 0.88rem; display: none; }
+    .alert.warn { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; display: block; }
+    .alert.err { background: #fee2e2; color: #991b1b; border: 1px solid #ef4444; display: block; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .metric-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+    .metric-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; }
+    .metric-value { font-size: 1.36rem; font-weight: 700; margin-top: 4px; color: var(--text); }
+    .metric-sub { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
+    .chart-box { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 16px; }
+    .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; flex-wrap: wrap; gap: 8px; }
+    .chart-caption { font-size: 0.84rem; color: var(--muted); font-weight: 600; }
+    .peaks-table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 16px; font-size: 0.9rem; }
+    .peaks-table th, .peaks-table td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+    .peaks-table th { background: #f1f5f9; font-size: 0.78rem; text-transform: uppercase; color: var(--muted); }
+    .dx-panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; }
+    .dx-card { border: 1px solid var(--border); border-radius: 9px; padding: 14px 16px; margin-bottom: 12px; }
+    .dx-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+    .dx-title { font-weight: 700; font-size: 1.02rem; }
+    .badge { padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .badge.high { background: var(--high-bg); color: var(--high); }
+    .badge.med { background: var(--med-bg); color: var(--med); }
+    .badge.low { background: var(--low-bg); color: var(--low); }
+    .dx-rationale { font-size: 0.9rem; color: #334155; margin: 4px 0 0 0; }
+    .footer-legal { margin-top: 28px; padding: 14px 18px; background: #f1f5f9; border: 1px solid var(--border); border-radius: 8px; font-size: 0.8rem; color: var(--muted); }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .panel, .chart-actions, .alert, .privacy-pill { display: none !important; }
+      .chart-box, .metric-card, .dx-panel, .dx-card, .footer-legal { break-inside: avoid; border: 1px solid #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="topbar">
+    <div>
+      <h1>Analisi Frequenze Tremori e Ipotesi Diagnostiche</h1>
+      <p class="subtitle" id="fileBanner">Carica un file <strong>.txt</strong> WitMotion oppure avvia il tracciato di esempio per testare l'analisi</p>
+    </div>
+    <div class="privacy-pill">Elaborazione 100% locale nel browser — nessun dato inviato online</div>
+  </div>
+
+  <div class="panel">
+    <div class="drop-grid">
+      <div class="drop-box">
+        <div class="dropzone" id="dropzoneBase" onclick="document.getElementById('fileInputBase').click()">
+          <strong>1. Tracciato Principale (.txt WitMotion)</strong>
+          <span id="baseLabel">Trascina qui o clicca per selezionare il file</span>
+          <input type="file" id="fileInputBase" accept=".txt,.csv,.tsv" style="display:none" />
+        </div>
+        <div class="sub-controls" id="baseSubControls" style="display:none">
+          <label>Sensore:</label>
+          <select id="baseDeviceSelect" onchange="reprocess(true, false)"></select>
+          <label>Da (s):</label>
+          <input type="number" id="tStartBase" min="0" step="0.5" value="0" onchange="reprocess(false, false)" />
+          <label>A (s):</label>
+          <input type="number" id="tEndBase" min="0.5" step="0.5" value="0" onchange="reprocess(false, false)" />
+        </div>
+      </div>
+
+      <div class="drop-box">
+        <div class="dropzone comp" id="dropzoneComp" onclick="document.getElementById('fileInputComp').click()">
+          <strong>2. Confronto Opzionale (es. Con Carico / Controlaterale)</strong>
+          <span id="compLabel">Trascina un secondo .txt per sovrapporre gli spettri</span>
+          <input type="file" id="fileInputComp" accept=".txt,.csv,.tsv" style="display:none" />
+        </div>
+        <div class="sub-controls" id="compSubControls" style="display:none">
+          <label>Sensore:</label>
+          <select id="compDeviceSelect" onchange="reprocess(false, true)"></select>
+          <label>Da (s):</label>
+          <input type="number" id="tStartComp" min="0" step="0.5" value="0" onchange="reprocess(false, false)" />
+          <label>A (s):</label>
+          <input type="number" id="tEndComp" min="0.5" step="0.5" value="0" onchange="reprocess(false, false)" />
+          <button class="ghost" onclick="clearComparison()">Rimuovi</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls-row">
+      <div class="field">
+        <label>ID Caso (solo codice anonimo)</label>
+        <input type="text" id="caseIdInput" placeholder="es. PZ01_Dx_Riposo" onchange="reprocess(false, false)" />
+      </div>
+      <div class="field">
+        <label>Canale sensore</label>
+        <select id="channelSelect" onchange="reprocess(false, false)">
+          <option value="acc">Accelerometro (AccX/Y/Z — mg / mm)</option>
+          <option value="gyro">Giroscopio (AsX/Y/Z — °/s)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Condizione clinica</label>
+        <select id="conditionSelect" onchange="reprocess(false, false)">
+          <option value="unknown">Non specificata</option>
+          <option value="rest">A riposo</option>
+          <option value="postural">Posturale</option>
+          <option value="kinetic">Cinetica / Intenzionale</option>
+          <option value="orthostatic">Ortostatismo (arti inf.)</option>
+          <option value="loaded">Con carico al polso</option>
+        </select>
+      </div>
+      <button class="demo" onclick="loadDemoData()">Carica Tracciato Demo</button>
+      <div class="btn-group">
+        <button class="primary" id="dlChartsBtn" onclick="downloadAllCharts()" disabled>Scarica Grafici (PNG)</button>
+        <button class="secondary" id="exportCsvBtn" onclick="exportReport()" disabled>Esporta CSV</button>
+        <button class="secondary" id="printBtn" onclick="window.print()" disabled>Stampa / PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="statusAlert" class="alert"></div>
+
+  <div class="section-title">
+    <span>1. Grafici e Parametri Spettrali (Frequenze Dominanti, Ampiezza e Tempo-Frequenza)</span>
+  </div>
+
+  <div class="metrics">
+    <div class="metric-card">
+      <div class="metric-label">Frequenza Dominante (f₁)</div>
+      <div class="metric-value" id="mFreq">—</div>
+      <div class="metric-sub" id="mHarm">In attesa di file .txt o demo</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Ampiezza RMS (±1 Hz)</div>
+      <div class="metric-value" id="mAmp">—</div>
+      <div class="metric-sub" id="mDisp">Escursione stimata: —</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Stabilità Ciclo-Ciclo (TSI)</div>
+      <div class="metric-value" id="mTsi">—</div>
+      <div class="metric-sub" id="mFwhm">Larghezza picco (FWHM): —</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label" id="mFourthLabel">Campionamento / Shift Δf</div>
+      <div class="metric-value" id="mFs">—</div>
+      <div class="metric-sub" id="mDur">—</div>
+    </div>
+  </div>
+
+  <table class="peaks-table" id="peaksTable" style="display:none">
+    <thead>
+      <tr>
+        <th>Picco</th>
+        <th>Frequenza (Hz)</th>
+        <th>Ampiezza RMS (±1 Hz)</th>
+        <th>Spostamento Picco (mm)</th>
+        <th>Significato Spettrale</th>
+      </tr>
+    </thead>
+    <tbody id="peaksBody"></tbody>
+  </table>
+
+  <div class="chart-box">
+    <div class="chart-header">
+      <span class="chart-caption">Grafico A — Spettro di Ampiezza e Picchi Dominanti</span>
+      <div class="chart-actions">
+        <button class="secondary" id="dlSpecBtn" onclick="downloadSingleChart('ampSpectrumChart', 'spettro_frequenze')" disabled>Scarica PNG</button>
+      </div>
+    </div>
+    <div id="ampSpectrumChart" style="height:360px;"></div>
+  </div>
+
+  <div class="chart-box">
+    <div class="chart-header">
+      <span class="chart-caption">Grafico B — Tracciato Filtrato (PC1) ed Evoluzione dell'Ampiezza nel Tempo</span>
+      <div class="chart-actions">
+        <button class="secondary" id="dlTimeBtn" onclick="downloadSingleChart('timeAmpChart', 'tracciato_ampiezza')" disabled>Scarica PNG</button>
+      </div>
+    </div>
+    <div id="timeAmpChart" style="height:280px;"></div>
+  </div>
+
+  <div class="chart-box">
+    <div class="chart-header">
+      <span class="chart-caption">Grafico C — Spettrogramma Tempo-Frequenza (STFT)</span>
+      <div class="chart-actions">
+        <button class="secondary" id="dlStftBtn" onclick="downloadSingleChart('spectrogramChart', 'spettrogramma_tempo_frequenza')" disabled>Scarica PNG</button>
+      </div>
+    </div>
+    <div id="spectrogramChart" style="height:310px;"></div>
+  </div>
+
+  <div class="section-title">
+    <span>2. Ipotesi Diagnostiche Differenziali (Basate su Spettro, TSI e Condizione)</span>
+  </div>
+  <div class="dx-panel" id="dxPanel">
+    <div style="color:var(--muted); font-size:0.92rem;">Carica un file <strong>.txt</strong> (oppure premi <strong>Carica Tracciato Demo</strong>) per visualizzare le ipotesi diagnostiche differenziali basate su frequenza dominante, ampiezza, larghezza del picco, stabilità ciclo-per-ciclo (TSI) ed eventuale variazione sotto carico.</div>
+  </div>
+
+  <div class="footer-legal">
+    <strong>Avvertenze Regolatorie e Privacy (GDPR):</strong> Questo software è uno strumento open-source sviluppato esclusivamente per scopi di ricerca scientifica e analisi quantitativa del segnale accelerometrico/giroscopico. Non costituisce un dispositivo medico certificato ai sensi del Regolamento (UE) 2017/745 (MDR) e non sostituisce la valutazione clinica neurologica né l'esame polimiografico. Tutta l'elaborazione avviene localmente nella memoria del browser: nessun tracciato o parametro viene trasmesso a server esterni. Inserire esclusivamente codici identificativi pseudonimizzati nel campo ID Caso.
+  </div>
+</div>
+
+<script>
+let parsedBase = null;
+let parsedComp = null;
+let lastReport = null;
+let baseFileName = "tremore";
+let compFileName = "";
+
+function setupDropzone(zoneId, inputId, isComp) {
+  const dz = document.getElementById(zoneId);
+  const inp = document.getElementById(inputId);
+  dz.addEventListener("dragover", e => { e.preventDefault(); dz.style.opacity = "0.85"; });
+  dz.addEventListener("dragleave", () => { dz.style.opacity = "1"; });
+  dz.addEventListener("drop", e => {
+    e.preventDefault();
+    dz.style.opacity = "1";
+    if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0], isComp);
+  });
+  inp.addEventListener("change", e => {
+    if (e.target.files.length) handleFile(e.target.files[0], isComp);
+  });
+}
+setupDropzone("dropzoneBase", "fileInputBase", false);
+setupDropzone("dropzoneComp", "fileInputComp", true);
+
+function showAlert(msg, type) {
+  const el = document.getElementById("statusAlert");
+  if (!msg) { el.className = "alert"; el.textContent = ""; return; }
+  el.className = "alert " + type;
+  el.textContent = msg;
+}
+
+function parseTimestamp(str) {
+  const s = str.trim();
+  const m = s.match(/(\d{1,2}):(\d{2}):(\d{2})(?:[:.,](\d+))?/);
+  if (m) {
+    const h = parseInt(m[1], 10);
+    const min = parseInt(m[2], 10);
+    const sec = parseInt(m[3], 10);
+    const frac = m[4] ? parseFloat("0." + m[4]) : 0;
+    return h * 3600 + min * 60 + sec + frac;
+  }
+  const num = parseFloat(s.replace(",", "."));
+  return isNaN(num) ? null : num;
+}
+
+function populateDeviceSelect(selectId, deviceNames) {
+  const sel = document.getElementById(selectId);
+  sel.innerHTML = "";
+  deviceNames.forEach(name => {
+    const opt = document.createElement("option");
+    opt.value = name;
+    opt.textContent = name;
+    sel.appendChild(opt);
+  });
+}
+
+function handleFile(file, isComp) {
+  const cleanName = file.name.replace(/\.[^/.]+$/, "");
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const parsed = parseWitMotionTxt(ev.target.result);
+      if (isComp) {
+        parsedComp = parsed;
+        compFileName = cleanName;
+        document.getElementById("compLabel").textContent = `Caricato: ${file.name}`;
+        populateDeviceSelect("compDeviceSelect", parsed.deviceNames);
+        document.getElementById("compSubControls").style.display = "flex";
+        reprocess(false, true);
+      } else {
+        parsedBase = parsed;
+        baseFileName = cleanName;
+        document.getElementById("baseLabel").textContent = `Caricato: ${file.name}`;
+        populateDeviceSelect("baseDeviceSelect", parsed.deviceNames);
+        document.getElementById("baseSubControls").style.display = "flex";
+        document.getElementById("caseIdInput").value = cleanName;
+        reprocess(true, false);
+      }
+    } catch (err) {
+      showAlert("Errore nella lettura del file: " + err.message, "err");
+    }
+  };
+  reader.readAsText(file);
+}
+
+function clearComparison() {
+  parsedComp = null;
+  compFileName = "";
+  document.getElementById("compLabel").textContent = "Trascina un secondo .txt per sovrapporre gli spettri";
+  document.getElementById("fileInputComp").value = "";
+  document.getElementById("compSubControls").style.display = "none";
+  reprocess(false, false);
+}
+
+function loadDemoData() {
+  const fs = 100;
+  const dur = 20;
+  const n = fs * dur;
+  const t = [], acc = [[], [], []], gyro = [[], [], []];
+  const f1 = 5.20;
+  for (let i = 0; i < n; i++) {
+    const ti = i / fs;
+    const mod = 1 + 0.12 * Math.sin(2 * Math.PI * 0.25 * ti);
+    const osc = mod * (0.085 * Math.sin(2 * Math.PI * f1 * ti) + 0.024 * Math.sin(2 * Math.PI * (2 * f1) * ti + 0.4));
+    const noise = (Math.sin(i * 12.9898) * 43758.5453 % 1 - 0.5) * 0.012;
+    t.push(ti);
+    acc[0].push(0.14 + 0.85 * osc + noise);
+    acc[1].push(-0.22 + 0.52 * osc - noise * 0.7);
+    acc[2].push(0.96 + 0.18 * osc + noise * 0.5);
+    gyro[0].push(42 * osc + noise * 120);
+    gyro[1].push(-28 * osc + noise * 90);
+    gyro[2].push(11 * osc);
+  }
+  parsedBase = { devices: { "WT901BLE_Demo": { t, acc, gyro } }, deviceNames: ["WT901BLE_Demo"] };
+  baseFileName = "DEMO_Tremore_5.2Hz";
+  document.getElementById("baseLabel").textContent = "Tracciato Demo caricato (20 s @ 100 Hz)";
+  populateDeviceSelect("baseDeviceSelect", ["WT901BLE_Demo"]);
+  document.getElementById("baseSubControls").style.display = "flex";
+  document.getElementById("caseIdInput").value = "DEMO_PZ01_Riposo";
+  document.getElementById("conditionSelect").value = "rest";
+  reprocess(true, false);
+}
+
+function parseWitMotionTxt(text) {
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+  let headerIdx = -1;
+  let sep = "\t";
+
+  for (let i = 0; i < Math.min(lines.length, 35); i++) {
+    const low = lines[i].toLowerCase();
+    if (low.includes("accx") || low.includes("ax") || low.includes("asx")) {
+      headerIdx = i;
+      sep = lines[i].includes("\t") ? "\t" : (lines[i].includes(",") ? "," : /\s+/);
+      break;
+    }
+  }
+  if (headerIdx === -1) throw new Error("Intestazione WitMotion (AccX/AccY/AccZ) non trovata nelle prime 35 righe.");
+
+  const headers = lines[headerIdx].split(sep).map(h => h.trim().toLowerCase());
+  const findCol = keys => headers.findIndex(h => keys.some(k => h === k || h.startsWith(k + "(") || h.includes(k)));
+
+  const idxDev = findCol(["devicename", "device", "address", "addr", "nome"]);
+  const idxTime = findCol(["time", "timestamp", "ora"]);
+  const idxAx = findCol(["accx", "ax"]);
+  const idxAy = findCol(["accy", "ay"]);
+  const idxAz = findCol(["accz", "az"]);
+  const idxGx = findCol(["asx", "gyrox", "wx"]);
+  const idxGy = findCol(["asy", "gyroy", "wy"]);
+  const idxGz = findCol(["asz", "gyroz", "wz"]);
+
+  if (idxAx === -1 && idxGx === -1) throw new Error("Colonne accelerometro o giroscopio assenti.");
+
+  const devices = {};
+  const stateByDev = {};
+
+  for (let i = headerIdx + 1; i < lines.length; i++) {
+    const cols = lines[i].split(sep);
+    if (cols.length < 4) continue;
+    const devName = (idxDev >= 0 && cols[idxDev] && cols[idxDev].trim()) ? cols[idxDev].trim() : "Sensore_1";
+    if (!devices[devName]) {
+      devices[devName] = { t: [], acc: [[], [], []], gyro: [[], [], []] };
+      stateByDev[devName] = { dayOffset: 0, prevRawT: null, rowCount: 0 };
+    }
+    const st = stateByDev[devName];
+    let ts = idxTime >= 0 ? parseTimestamp(cols[idxTime]) : st.rowCount * 0.01;
+    st.rowCount++;
+    if (ts === null) continue;
+    if (st.prevRawT !== null && ts + st.dayOffset < st.prevRawT - 43200) st.dayOffset += 86400;
+    ts += st.dayOffset;
+    st.prevRawT = ts;
+
+    const getVal = idx => idx >= 0 && cols[idx] !== undefined ? parseFloat(cols[idx].replace(",", ".")) : NaN;
+    const ax = getVal(idxAx), ay = getVal(idxAy), az = getVal(idxAz);
+    const gx = getVal(idxGx), gy = getVal(idxGy), gz = getVal(idxGz);
+
+    if ((!isNaN(ax) && !isNaN(ay) && !isNaN(az)) || (!isNaN(gx) && !isNaN(gy) && !isNaN(gz))) {
+      const d = devices[devName];
+      d.t.push(ts);
+      d.acc[0].push(ax); d.acc[1].push(ay); d.acc[2].push(az);
+      d.gyro[0].push(gx); d.gyro[1].push(gy); d.gyro[2].push(gz);
+    }
+  }
+
+  const validNames = Object.keys(devices).filter(k => devices[k].t.length >= 32);
+  if (!validNames.length) throw new Error("Campioni validi insufficienti (minimo 32 righe) per i sensori rilevati.");
+  return { devices, deviceNames: validNames };
+}
+
+function resampleUniform(t, xyz) {
+  const dts = [];
+  for (let i = 1; i < t.length; i++) {
+    const dt = t[i] - t[i - 1];
+    if (dt > 0 && dt < 10) dts.push(dt);
+  }
+  dts.sort((a, b) => a - b);
+  const medDt = dts[Math.floor(dts.length / 2)];
+  const fs = Math.round(1 / medDt);
+  const dtU = 1 / fs;
+
+  let gapCount = 0, maxGapMs = 0, missingSamples = 0;
+  const gapThreshold = Math.max(0.1, 2.5 * medDt);
+  for (let i = 1; i < t.length; i++) {
+    const dt = t[i] - t[i - 1];
+    if (dt > gapThreshold && dt < 30) {
+      gapCount++;
+      maxGapMs = Math.max(maxGapMs, dt * 1000);
+      missingSamples += Math.max(0, Math.round(dt / medDt) - 1);
+    }
+  }
+
+  const t0 = t[0], tEnd = t[t.length - 1];
+  const n = Math.floor((tEnd - t0) / dtU) + 1;
+  const tU = new Float64Array(n);
+  const out = [new Float64Array(n), new Float64Array(n), new Float64Array(n)];
+
+  let j = 0;
+  for (let i = 0; i < n; i++) {
+    const target = t0 + i * dtU;
+    tU[i] = target - t0;
+    while (j < t.length - 2 && t[j + 1] < target) j++;
+    const span = t[j + 1] - t[j];
+    const alpha = span > 0 ? Math.min(1, Math.max(0, (target - t[j]) / span)) : 0;
+    for (let c = 0; c < 3; c++) out[c][i] = xyz[c][j] + alpha * (xyz[c][j + 1] - xyz[c][j]);
+  }
+  const dropPct = n > 0 ? (missingSamples / n) * 100 : 0;
+  return { t: tU, xyz: out, fs, gapCount, maxGapMs, dropPct };
+}
+
+function biquadCoeffs(type, fc, fs) {
+  const w0 = 2 * Math.PI * fc / fs;
+  const cosw = Math.cos(w0), sinw = Math.sin(w0);
+  const alpha = sinw / Math.SQRT2;
+  let b0, b1, b2;
+  if (type === "lowpass") {
+    b0 = (1 - cosw) / 2; b1 = 1 - cosw; b2 = (1 - cosw) / 2;
+  } else {
+    b0 = (1 + cosw) / 2; b1 = -(1 + cosw); b2 = (1 + cosw) / 2;
+  }
+  const a0 = 1 + alpha, a1 = -2 * cosw, a2 = 1 - alpha;
+  return { b0: b0 / a0, b1: b1 / a0, b2: b2 / a0, a1: a1 / a0, a2: a2 / a0 };
+}
+
+function runBiquad(x, c) {
+  const y = new Float64Array(x.length);
+  let z1 = 0, z2 = 0;
+  for (let i = 0; i < x.length; i++) {
+    const xi = x[i];
+    const yi = c.b0 * xi + z1;
+    z1 = c.b1 * xi - c.a1 * yi + z2;
+    z2 = c.b2 * xi - c.a2 * yi;
+    y[i] = yi;
+  }
+  return y;
+}
+
+function filtfilt(x, c) {
+  const n = x.length;
+  const pad = Math.min(n - 1, 100);
+  const ext = new Float64Array(n + 2 * pad);
+  for (let i = 0; i < pad; i++) ext[i] = 2 * x[0] - x[pad - i];
+  for (let i = 0; i < n; i++) ext[pad + i] = x[i];
+  for (let i = 0; i < pad; i++) ext[pad + n + i] = 2 * x[n - 1] - x[n - 2 - i];
+
+  let y = runBiquad(ext, c);
+  y.reverse();
+  y = runBiquad(y, c);
+  y.reverse();
+  return y.slice(pad, pad + n);
+}
+
+function bandpassZeroPhase(x, fLow, fHigh, fs) {
+  let mean = 0;
+  for (let i = 0; i < x.length; i++) mean += x[i];
+  mean /= x.length;
+  const centered = new Float64Array(x.length);
+  for (let i = 0; i < x.length; i++) centered[i] = x[i] - mean;
+  return filtfilt(filtfilt(centered, biquadCoeffs("highpass", fLow, fs)), biquadCoeffs("lowpass", fHigh, fs));
+}
+
+function extractPC1(xyz) {
+  const n = xyz[0].length;
+  const cov = [[0,0,0],[0,0,0],[0,0,0]];
+  for (let i = 0; i < n; i++) {
+    for (let r = 0; r < 3; r++) {
+      for (let c = r; c < 3; c++) cov[r][c] += xyz[r][i] * xyz[c][i];
+    }
+  }
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) cov[r][c] = (c >= r ? cov[r][c] : cov[c][r]) / n;
+  }
+  let v = [1, 1, 1];
+  for (let iter = 0; iter < 30; iter++) {
+    const nv = [
+      cov[0][0]*v[0] + cov[0][1]*v[1] + cov[0][2]*v[2],
+      cov[1][0]*v[0] + cov[1][1]*v[1] + cov[1][2]*v[2],
+      cov[2][0]*v[0] + cov[2][1]*v[1] + cov[2][2]*v[2]
+    ];
+    const norm = Math.hypot(nv[0], nv[1], nv[2]) || 1;
+    v = [nv[0]/norm, nv[1]/norm, nv[2]/norm];
+  }
+  const pc1 = new Float64Array(n);
+  for (let i = 0; i < n; i++) pc1[i] = v[0]*xyz[0][i] + v[1]*xyz[1][i] + v[2]*xyz[2][i];
+  return pc1;
+}
+
+function computeTSI(pc1, fs) {
+  const crossings = [];
+  for (let i = 0; i < pc1.length - 1; i++) {
+    if (pc1[i] <= 0 && pc1[i + 1] > 0) {
+      const denom = pc1[i + 1] - pc1[i];
+      const frac = denom > 0 ? -pc1[i] / denom : 0;
+      crossings.push((i + frac) / fs);
+    }
+  }
+  const instFreqs = [];
+  for (let i = 1; i < crossings.length; i++) {
+    const f = 1 / (crossings[i] - crossings[i - 1]);
+    if (f >= 1.5 && f <= 22) instFreqs.push(f);
+  }
+  if (instFreqs.length < 6) return null;
+  instFreqs.sort((a, b) => a - b);
+  return instFreqs[Math.floor(instFreqs.length * 0.75)] - instFreqs[Math.floor(instFreqs.length * 0.25)];
+}
+
+function fftRadix2(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = -2 * Math.PI / len;
+    const wlenRe = Math.cos(ang), wlenIm = Math.sin(ang);
+    for (let i = 0; i < n; i += len) {
+      let wRe = 1, wIm = 0;
+      for (let j = 0; j < len / 2; j++) {
+        const uRe = re[i + j], uIm = im[i + j];
+        const vRe = re[i + j + len/2] * wRe - im[i + j + len/2] * wIm;
+        const vIm = re[i + j + len/2] * wIm + im[i + j + len/2] * wRe;
+        re[i + j] = uRe + vRe; im[i + j] = uIm + vIm;
+        re[i + j + len/2] = uRe - vRe; im[i + j + len/2] = uIm - vIm;
+        const nextWRe = wRe * wlenRe - wIm * wlenIm;
+        wIm = wRe * wlenIm + wIm * wlenRe;
+        wRe = nextWRe;
+      }
+    }
+  }
+}
+
+function welchAnalysis(sig, fs, tOffset) {
+  const nextPow2 = v => 1 << Math.ceil(Math.log2(Math.max(2, v)));
+  const segLen = Math.min(sig.length, nextPow2(Math.round(fs * 2.5)));
+  const nfft = Math.max(segLen, nextPow2(Math.round(fs / 0.1)));
+  const step = Math.max(1, Math.floor(segLen / 2));
+
+  const win = new Float64Array(segLen);
+  let winSum = 0, winPower = 0;
+  for (let i = 0; i < segLen; i++) {
+    win[i] = 0.5 * (1 - Math.cos(2 * Math.PI * i / (segLen - 1)));
+    winSum += win[i];
+    winPower += win[i] * win[i];
+  }
+
+  const half = nfft / 2 + 1;
+  const psd = new Float64Array(half);
+  const ampSpec = new Float64Array(half);
+  const winFreqs = [], winTimes = [], winRms = [];
+  let count = 0;
+
+  for (let start = 0; start + segLen <= sig.length; start += step) {
+    const re = new Float64Array(nfft);
+    const im = new Float64Array(nfft);
+    let segMean = 0, sqSum = 0;
+    for (let i = 0; i < segLen; i++) segMean += sig[start + i];
+    segMean /= segLen;
+    for (let i = 0; i < segLen; i++) {
+      const val = sig[start + i] - segMean;
+      sqSum += val * val;
+      re[i] = val * win[i];
+    }
+    fftRadix2(re, im);
+
+    let localMax = -1, localF = 0;
+    for (let k = 0; k < half; k++) {
+      const mag = Math.hypot(re[k], im[k]);
+      const scale = (k === 0 || k === nfft / 2) ? 1 : 2;
+      psd[k] += (scale * mag * mag) / (fs * winPower);
+      ampSpec[k] += (scale * mag) / winSum;
+      const f = (k * fs) / nfft;
+      if (f >= 2 && f <= Math.min(20, fs * 0.45) && mag > localMax) {
+        localMax = mag;
+        localF = f;
+      }
+    }
+    winTimes.push(tOffset + (start + segLen / 2) / fs);
+    winFreqs.push(localF);
+    winRms.push(Math.sqrt(sqSum / segLen));
+    count++;
+  }
+
+  const freqs = new Float64Array(half);
+  for (let k = 0; k < half; k++) {
+    freqs[k] = (k * fs) / nfft;
+    psd[k] /= Math.max(1, count);
+    ampSpec[k] /= Math.max(1, count);
+  }
+  return { freqs, psd, ampSpec, winTimes, winFreqs, winRms };
+}
+
+function computeSTFT(sig, fs, tOffset) {
+  const nextPow2 = v => 1 << Math.ceil(Math.log2(Math.max(2, v)));
+  const segLen = Math.min(sig.length, nextPow2(Math.round(fs * 1.5)));
+  const nfft = Math.max(segLen, nextPow2(Math.round(fs / 0.2)));
+  const step = Math.max(1, Math.floor(segLen / 4));
+
+  const win = new Float64Array(segLen);
+  let winSum = 0;
+  for (let i = 0; i < segLen; i++) {
+    win[i] = 0.5 * (1 - Math.cos(2 * Math.PI * i / (segLen - 1)));
+    winSum += win[i];
+  }
+
+  const maxF = Math.min(22, fs * 0.48);
+  const fBins = [];
+  const fIndices = [];
+  for (let k = 0; k <= nfft / 2; k++) {
+    const f = (k * fs) / nfft;
+    if (f >= 1.0 && f <= maxF) {
+      fBins.push(f);
+      fIndices.push(k);
+    }
+  }
+
+  const times = [];
+  const zMatrix = fBins.map(() => []);
+
+  for (let start = 0; start + segLen <= sig.length; start += step) {
+    const re = new Float64Array(nfft);
+    const im = new Float64Array(nfft);
+    let segMean = 0;
+    for (let i = 0; i < segLen; i++) segMean += sig[start + i];
+    segMean /= segLen;
+    for (let i = 0; i < segLen; i++) re[i] = (sig[start + i] - segMean) * win[i];
+    fftRadix2(re, im);
+
+    times.push(tOffset + (start + segLen / 2) / fs);
+    for (let fi = 0; fi < fIndices.length; fi++) {
+      const k = fIndices[fi];
+      const mag = Math.hypot(re[k], im[k]);
+      zMatrix[fi].push((2 * mag) / winSum);
+    }
+  }
+  return { times, freqs: fBins, zMatrix };
+}
+
+function findDominantPeaks(freqs, ampSpec, psd, fs, mode) {
+  const fMin = 1.8, fMax = Math.min(22, fs * 0.45);
+  const df = freqs[1] - freqs[0];
+  const candidates = [];
+
+  for (let i = 2; i < freqs.length - 2; i++) {
+    if (freqs[i] < fMin || freqs[i] > fMax) continue;
+    if (ampSpec[i] > ampSpec[i - 1] && ampSpec[i] >= ampSpec[i + 1] &&
+        ampSpec[i] > ampSpec[i - 2] && ampSpec[i] >= ampSpec[i + 2]) {
+      candidates.push({ idx: i, f: freqs[i], amp: ampSpec[i] });
+    }
+  }
+  candidates.sort((a, b) => b.amp - a.amp);
+
+  const selected = [];
+  for (const c of candidates) {
+    if (selected.length === 0 || c.amp >= selected[0].amp * 0.15) {
+      if (!selected.some(s => Math.abs(s.f - c.f) < 1.1)) {
+        let bandPow = 0;
+        for (let k = 0; k < freqs.length; k++) {
+          if (Math.abs(freqs[k] - c.f) <= 1.0) bandPow += psd[k] * df;
+        }
+        const rms = Math.sqrt(bandPow);
+        const peakAcc = rms * Math.SQRT2;
+        const dispMm = mode === "acc" ? (peakAcc * 9.80665) / Math.pow(2 * Math.PI * c.f, 2) : null;
+        selected.push({ ...c, rms, dispMm });
+      }
+    }
+    if (selected.length === 3) break;
+  }
+  return selected;
+}
+
+function prepareResampled(parsedObj, devSelectId, mode) {
+  const devName = document.getElementById(devSelectId).value || parsedObj.deviceNames[0];
+  const dev = parsedObj.devices[devName];
+  const src = mode === "acc" ? dev.acc : dev.gyro;
+  if (isNaN(src[0][0])) throw new Error(`Canale ${mode.toUpperCase()} assente per il sensore ${devName}.`);
+  const scaleFactor = mode === "acc" ? 1000 : 1;
+  const scaled = src.map(arr => arr.map(v => v * scaleFactor));
+  return resampleUniform(dev.t, scaled);
+}
+
+function analyzeWindow(fullRes, tStart, tEnd, mode) {
+  const fs = fullRes.fs;
+  const idx0 = Math.floor(tStart * fs);
+  const idx1 = Math.min(fullRes.t.length, Math.floor(tEnd * fs) + 1);
+  const segT = fullRes.t.slice(idx0, idx1);
+  const segXYZ = fullRes.xyz.map(ch => ch.slice(idx0, idx1));
+
+  const fHigh = Math.min(25, fs * 0.45);
+  const filtXYZ = segXYZ.map(ch => bandpassZeroPhase(ch, 1.5, fHigh, fs));
+  const pc1 = extractPC1(filtXYZ);
+  const tsi = computeTSI(pc1, fs);
+  const welch = welchAnalysis(pc1, fs, segT[0]);
+  const peaks = findDominantPeaks(welch.freqs, welch.ampSpec, welch.psd, fs, mode);
+  return { fs, segT, pc1, tsi, welch, peaks };
+}
+
+function reprocess(resetBaseWin, resetCompWin) {
+  if (!parsedBase) return;
+  const mode = document.getElementById("channelSelect").value;
+  const condition = document.getElementById("conditionSelect").value;
+  const caseId = (document.getElementById("caseIdInput").value || baseFileName).trim();
+  const unit = mode === "acc" ? "mg" : "°/s";
+
+  try {
+    const fullBase = prepareResampled(parsedBase, "baseDeviceSelect", mode);
+    const baseTotalDur = fullBase.t[fullBase.t.length - 1];
+    const sbEl = document.getElementById("tStartBase");
+    const ebEl = document.getElementById("tEndBase");
+    if (resetBaseWin) {
+      sbEl.value = 0;
+      ebEl.value = baseTotalDur.toFixed(1);
+      sbEl.max = baseTotalDur.toFixed(1);
+      ebEl.max = baseTotalDur.toFixed(1);
+    }
+    const tStartB = Math.max(0, parseFloat(sbEl.value) || 0);
+    const tEndB = Math.min(baseTotalDur, parseFloat(ebEl.value) || baseTotalDur);
+    if (tEndB - tStartB < 2.0) {
+      showAlert("Seleziona una finestra temporale di almeno 2 secondi per il tracciato principale.", "err");
+      return;
+    }
+    const baseData = analyzeWindow(fullBase, tStartB, tEndB, mode);
+
+    let compData = null;
+    if (parsedComp) {
+      const fullComp = prepareResampled(parsedComp, "compDeviceSelect", mode);
+      const compTotalDur = fullComp.t[fullComp.t.length - 1];
+      const scEl = document.getElementById("tStartComp");
+      const ecEl = document.getElementById("tEndComp");
+      if (resetCompWin) {
+        scEl.value = 0;
+        ecEl.value = compTotalDur.toFixed(1);
+        scEl.max = compTotalDur.toFixed(1);
+        ecEl.max = compTotalDur.toFixed(1);
+      }
+      const tStartC = Math.max(0, parseFloat(scEl.value) || 0);
+      const tEndC = Math.min(compTotalDur, parseFloat(ecEl.value) || compTotalDur);
+      if (tEndC - tStartC >= 2.0) {
+        compData = analyzeWindow(fullComp, tStartC, tEndC, mode);
+      }
+    }
+
+    const warnings = [];
+    if (baseData.fs < 25) {
+      warnings.push(`Frequenza di campionamento rilevata pari a ${baseData.fs} Hz (limite Nyquist ${baseData.fs / 2} Hz): componenti sopra ${(baseData.fs / 2 - 1).toFixed(1)} Hz attenuate.`);
+    }
+    if (fullBase.gapCount > 0) {
+      warnings.push(`Rilevate ${fullBase.gapCount} interruzioni Bluetooth nel tracciato principale (buco max ${Math.round(fullBase.maxGapMs)} ms, ~${fullBase.dropPct.toFixed(1)}% campioni interpolati).`);
+    }
+    showAlert(warnings.join(" "), warnings.length ? "warn" : "");
+
+    if (!baseData.peaks.length) {
+      showAlert("Nessun picco oscillatorio significativo rilevato nella banda 1.8–22 Hz.", "warn");
+      return;
+    }
+
+    const p1 = baseData.peaks[0];
+    const freqs = baseData.welch.freqs;
+    const psd = baseData.welch.psd;
+    const df = freqs[1] - freqs[0];
+    const halfMax = psd[p1.idx] / 2;
+    let leftF = p1.f, rightF = p1.f;
+    for (let i = p1.idx; i > 0; i--) { if (psd[i] <= halfMax) { leftF = freqs[i]; break; } }
+    for (let i = p1.idx; i < freqs.length - 1; i++) { if (psd[i] <= halfMax) { rightF = freqs[i]; break; } }
+    const fwhm = Math.max(df, rightF - leftF);
+
+    const winFreqs = baseData.welch.winFreqs;
+    const meanWinF = winFreqs.reduce((a, b) => a + b, 0) / Math.max(1, winFreqs.length);
+    const stdWinF = Math.sqrt(winFreqs.reduce((a, b) => a + Math.pow(b - meanWinF, 2), 0) / Math.max(1, winFreqs.length));
+    const harmonicPeak = baseData.peaks.slice(1).find(p => Math.abs(p.f - 2 * p1.f) <= 0.45);
+
+    let deltaF = null;
+    if (compData && compData.peaks.length) {
+      deltaF = compData.peaks[0].f - p1.f;
+    }
+
+    document.getElementById("fileBanner").innerHTML = `Caso attivo: <strong>${caseId}</strong> (${baseFileName}.txt${compFileName ? ` vs ${compFileName}.txt` : ""})`;
+    document.getElementById("mFreq").textContent = `${p1.f.toFixed(2)} Hz`;
+    document.getElementById("mHarm").textContent = harmonicPeak
+      ? `2ª armonica rilevata a ${harmonicPeak.f.toFixed(2)} Hz`
+      : (baseData.peaks[1] ? `2° picco a ${baseData.peaks[1].f.toFixed(2)} Hz` : "Picco singolo dominante");
+    document.getElementById("mAmp").textContent = `${p1.rms.toFixed(1)} ${unit}`;
+    document.getElementById("mDisp").textContent = p1.dispMm !== null
+      ? `Escursione stimata: ±${p1.dispMm.toFixed(2)} mm`
+      : "Velocità angolare RMS attorno a f₁";
+    document.getElementById("mTsi").textContent = baseData.tsi !== null ? `${baseData.tsi.toFixed(2)} Hz` : "N/D";
+    document.getElementById("mFwhm").textContent = `FWHM ${fwhm.toFixed(2)} Hz (σ_f ${stdWinF.toFixed(2)} Hz)`;
+
+    if (deltaF !== null) {
+      const compP1 = compData.peaks[0];
+      document.getElementById("mFourthLabel").textContent = "Shift Frequenza (Confronto)";
+      document.getElementById("mFs").textContent = `${deltaF >= 0 ? "+" : ""}${deltaF.toFixed(2)} Hz`;
+      document.getElementById("mDur").textContent = `2° file: ${compP1.f.toFixed(2)} Hz (${compP1.rms.toFixed(1)} ${unit})`;
+    } else {
+      document.getElementById("mFourthLabel").textContent = "Campionamento e Tratto";
+      document.getElementById("mFs").textContent = `${baseData.fs} Hz`;
+      document.getElementById("mDur").textContent = `Tratto: ${tStartB.toFixed(1)}–${tEndB.toFixed(1)} s (${(tEndB - tStartB).toFixed(1)} s)`;
+    }
+
+    const tbody = document.getElementById("peaksBody");
+    tbody.innerHTML = "";
+    baseData.peaks.forEach((p, idx) => {
+      let note = idx === 0 ? "Frequenza fondamentale dominante" : "Componente secondaria";
+      if (idx > 0 && Math.abs(p.f - 2 * p1.f) <= 0.45) note = "2ª armonica (morfologia asimmetrica / rotatoria)";
+      if (idx > 0 && Math.abs(p.f - 3 * p1.f) <= 0.6) note = "3ª armonica";
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><strong>f${idx + 1}</strong></td>
+        <td>${p.f.toFixed(2)} Hz</td>
+        <td>${p.rms.toFixed(1)} ${unit}</td>
+        <td>${p.dispMm !== null ? "±" + p.dispMm.toFixed(2) + " mm" : "—"}</td>
+        <td>${note}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+    document.getElementById("peaksTable").style.display = "table";
+
+    const maxIdx = freqs.findIndex(f => f > Math.min(24, baseData.fs * 0.48));
+    const fPlot = Array.from(freqs.slice(0, maxIdx));
+    const aPlot = Array.from(baseData.welch.ampSpec.slice(0, maxIdx));
+
+    const specTraces = [
+      {
+        x: fPlot, y: aPlot, type: "scatter", mode: "lines", name: `Principale (${baseFileName})`,
+        line: { color: "#0369a1", width: 2.3 }, fill: "tozeroy", fillcolor: "rgba(3,105,161,0.11)"
+      },
+      {
+        x: baseData.peaks.map(p => p.f),
+        y: baseData.peaks.map(p => p.amp),
+        type: "scatter", mode: "markers+text", name: "Picchi Principale",
+        text: baseData.peaks.map((p, i) => `f${i + 1}: ${p.f.toFixed(2)} Hz (${p.rms.toFixed(1)} ${unit})`),
+        textposition: "top center",
+        marker: { color: baseData.peaks.map((_, i) => i === 0 ? "#dc2626" : "#d97706"), size: 10 }
+      }
+    ];
+
+    if (compData && compData.peaks.length) {
+      const cMaxIdx = compData.welch.freqs.findIndex(f => f > Math.min(24, compData.fs * 0.48));
+      const cp1 = compData.peaks[0];
+      specTraces.push({
+        x: Array.from(compData.welch.freqs.slice(0, cMaxIdx)),
+        y: Array.from(compData.welch.ampSpec.slice(0, cMaxIdx)),
+        type: "scatter", mode: "lines", name: `Confronto (${compFileName})`,
+        line: { color: "#7c3aed", width: 2.2, dash: "dash" }
+      });
+      specTraces.push({
+        x: [cp1.f], y: [cp1.amp],
+        type: "scatter", mode: "markers+text", name: "Picco Confronto",
+        text: [`2°: ${cp1.f.toFixed(2)} Hz (${cp1.rms.toFixed(1)} ${unit})`],
+        textposition: "bottom center",
+        marker: { color: "#7c3aed", size: 10, symbol: "diamond" }
+      });
+    }
+
+    Plotly.newPlot("ampSpectrumChart", specTraces, {
+      title: { text: `Spettro di Ampiezza e Picchi Dominanti — ${caseId}`, font: { size: 14 } },
+      xaxis: { title: "Frequenza (Hz)", range: [0, Math.min(24, baseData.fs * 0.48)] },
+      yaxis: { title: `Ampiezza Spettrale (${unit})` },
+      margin: { t: 48, r: 24, b: 46, l: 62 },
+      showlegend: compData !== null,
+      legend: { orientation: "h", y: 1.13 }
+    }, { responsive: true });
+
+    Plotly.newPlot("timeAmpChart", [
+      {
+        x: Array.from(baseData.segT), y: Array.from(baseData.pc1), type: "scatter", mode: "lines",
+        name: `Segnale filtrato (${unit})`, line: { color: "#94a3b8", width: 1 }
+      },
+      {
+        x: baseData.welch.winTimes, y: baseData.welch.winRms, type: "scatter", mode: "lines+markers",
+        name: `Ampiezza RMS locale (${unit})`, line: { color: "#0369a1", width: 2.2 }
+      }
+    ], {
+      title: { text: `Tracciato Temporale ed Evoluzione Ampiezza — ${caseId}`, font: { size: 14 } },
+      xaxis: { title: "Tempo (s)" },
+      yaxis: { title: `Ampiezza (${unit})` },
+      margin: { t: 46, r: 24, b: 46, l: 62 },
+      legend: { orientation: "h", y: 1.12 }
+    }, { responsive: true });
+
+    const stft = computeSTFT(baseData.pc1, baseData.fs, baseData.segT[0]);
+    Plotly.newPlot("spectrogramChart", [
+      {
+        x: stft.times,
+        y: stft.freqs,
+        z: stft.zMatrix,
+        type: "heatmap",
+        colorscale: "Viridis",
+        colorbar: { title: unit }
+      }
+    ], {
+      title: { text: `Spettrogramma Tempo-Frequenza (STFT) — ${caseId}`, font: { size: 14 } },
+      xaxis: { title: "Tempo (s)" },
+      yaxis: { title: "Frequenza (Hz)" },
+      margin: { t: 46, r: 24, b: 46, l: 62 }
+    }, { responsive: true });
+
+    const hypotheses = buildDiagnosticHypotheses({
+      f1: p1.f, rms: p1.rms, dispMm: p1.dispMm, fwhm, stdWinF, tsi: baseData.tsi,
+      hasHarmonic: !!harmonicPeak, condition, deltaF
+    });
+    renderHypotheses(hypotheses);
+
+    lastReport = { caseId, f1: p1.f, rms: p1.rms, dispMm: p1.dispMm, fwhm, stdWinF, tsi: baseData.tsi, fs: baseData.fs, unit, condition, tStart: tStartB, tEnd: tEndB, deltaF, hypotheses };
+    ["dlChartsBtn", "exportCsvBtn", "printBtn", "dlSpecBtn", "dlTimeBtn", "dlStftBtn"].forEach(id => {
+      document.getElementById(id).disabled = false;
+    });
+  } catch (err) {
+    showAlert("Errore nell'elaborazione: " + err.message, "err");
+  }
+}
+
+function downloadSingleChart(divId, suffix) {
+  const prefix = (document.getElementById("caseIdInput").value || baseFileName).trim().replace(/\s+/g, "_");
+  Plotly.downloadImage(divId, {
+    format: "png",
+    width: 1200,
+    height: 560,
+    scale: 2,
+    filename: `${prefix}_${suffix}`
+  });
+}
+
+function downloadAllCharts() {
+  downloadSingleChart("ampSpectrumChart", "spettro_frequenze");
+  setTimeout(() => downloadSingleChart("timeAmpChart", "tracciato_ampiezza"), 350);
+  setTimeout(() => downloadSingleChart("spectrogramChart", "spettrogramma_stft"), 700);
+}
+
+function buildDiagnosticHypotheses({ f1, rms, dispMm, fwhm, stdWinF, tsi, hasHarmonic, condition, deltaF }) {
+  const list = [];
+  const isNarrow = fwhm <= 1.5;
+  const isOrganicStable = (tsi !== null && tsi < 1.05) || (tsi === null && stdWinF <= 0.45);
+  const isFunctionalUnstable = (tsi !== null && tsi > 1.05) || stdWinF >= 0.8 || fwhm >= 2.2;
+  const centralLoadInvariant = deltaF !== null && Math.abs(deltaF) < 0.5;
+  const peripheralLoadDrop = deltaF !== null && deltaF <= -1.0;
+
+  if (f1 >= 3.8 && f1 <= 6.2) {
+    let score = 2;
+    const reasons = [`Frequenza fondamentale a ${f1.toFixed(2)} Hz compatibile con la banda classica (4–6 Hz).`];
+    if (hasHarmonic) { score += 1; reasons.push("Presenza di 2ª armonica (2f₁), tipica dell'oscillazione rotatoria asimmetrica."); }
+    if (isOrganicStable) { score += 1; reasons.push(`Oscillatore regolare (TSI = ${tsi !== null ? tsi.toFixed(2) + " Hz" : "basso"}).`); }
+    if (centralLoadInvariant) { score += 1; reasons.push(`Frequenza invariata nel file di confronto (Δf = ${deltaF.toFixed(2)} Hz), coerente con generatore centrale.`); }
+    if (condition === "rest") { score += 2; reasons.push("Registrato a riposo, condizione tipica di attivazione."); }
+    if (condition === "postural") { reasons.push("In postura valutare nello spettrogramma STFT eventuale latenza di ricomparsa (tremore ri-emergente)."); }
+    list.push({
+      name: "Tremore Parkinsoniano (a riposo o ri-emergente)",
+      level: score >= 4 ? "high" : "med",
+      label: score >= 4 ? "Compatibilità elevata" : "Compatibilità moderata",
+      text: reasons.join(" ")
+    });
+  }
+
+  if (f1 >= 5.0 && f1 <= 9.5) {
+    let score = 2;
+    const reasons = [`Frequenza dominante a ${f1.toFixed(2)} Hz nella banda tipica del tremore d'azione/posturale (5–9 Hz).`];
+    if (isNarrow && isOrganicStable) { score += 2; reasons.push(`Picco stretto (FWHM ${fwhm.toFixed(2)} Hz) e TSI regolare (${tsi !== null ? tsi.toFixed(2) + " Hz" : "stabile"}), coerenti con oscillatore centrale.`); }
+    if (condition === "postural" || condition === "kinetic") { score += 2; reasons.push("Attivazione in postura o movimento coerente con il fenotipo."); }
+    if (centralLoadInvariant) { score += 2; reasons.push(`Invarianza di frequenza sotto carico (Δf = ${deltaF.toFixed(2)} Hz), criterio distintivo rispetto al fisiologico potenziato.`); }
+    list.push({
+      name: "Tremore Essenziale (ET / ET-plus)",
+      level: score >= 4 ? "high" : "med",
+      label: score >= 4 ? "Compatibilità elevata" : "Compatibilità moderata",
+      text: reasons.join(" ")
+    });
+  }
+
+  if (f1 >= 7.5 && f1 <= 12.5) {
+    let score = 2;
+    const reasons = [`Frequenza a ${f1.toFixed(2)} Hz nella banda 8–12 Hz.`];
+    if (dispMm !== null && dispMm < 1.5) { score += 1; reasons.push(`Escursione meccanica contenuta (±${dispMm.toFixed(2)} mm), tipica di oscillazione fisiologica potenziata.`); }
+    if (!isNarrow) { score += 1; reasons.push(`Picco relativamente largo (FWHM ${fwhm.toFixed(2)} Hz), compatibile con componente meccanico-riflessa.`); }
+    if (peripheralLoadDrop) { score += 3; reasons.push(`Riduzione significativa di frequenza nel file di confronto (Δf = ${deltaF.toFixed(2)} Hz), fortemente indicativa di componente meccanico-riflessa sensibile all'inerzia.`); }
+    list.push({
+      name: "Tremore Fisiologico Potenziato (farmacologico, metabolico, adrenergico)",
+      level: score >= 4 ? "high" : "med",
+      label: score >= 4 ? "Compatibilità elevata" : "Compatibilità moderata",
+      text: reasons.join(" ")
+    });
+  }
+
+  if (f1 >= 1.8 && f1 <= 4.6) {
+    let score = 3;
+    const reasons = [`Frequenza bassa (${f1.toFixed(2)} Hz, banda 2–4.5 Hz).`];
+    if (dispMm !== null && dispMm >= 2.0) { score += 1; reasons.push(`Ampia escursione oscillatoria (±${dispMm.toFixed(2)} mm).`); }
+    if (condition === "kinetic" || condition === "postural") { score += 1; reasons.push("Compatibile con coinvolgimento delle vie cerebello-talamo-corticali o del tronco (tremore di Holmes se presente anche a riposo)."); }
+    list.push({
+      name: "Tremore Cerebellare / Tremore di Holmes",
+      level: score >= 4 ? "high" : "med",
+      label: score >= 4 ? "Compatibilità elevata" : "Compatibilità moderata",
+      text: reasons.join(" ")
+    });
+  }
+
+  if (f1 >= 12.5 && f1 <= 18.5) {
+    const isOrtho = condition === "orthostatic";
+    list.push({
+      name: "Tremore Ortostatico Primario",
+      level: isOrtho ? "high" : "med",
+      label: isOrtho ? "Compatibilità elevata" : "Da confermare con sede/postura",
+      text: `Picco ad alta frequenza (${f1.toFixed(2)} Hz, banda 13–18 Hz). ${isOrtho ? "Registrato in ortostatismo: quadro fortemente suggestivo (confermare coerenza intermuscolare con EMG)." : "Specifico se registrato sugli arti inferiori/tronco in stazione eretta."}`
+    });
+  }
+
+  if (f1 >= 4.0 && f1 <= 10.5 && isFunctionalUnstable) {
+    list.push({
+      name: "Tremore Funzionale (Psicogeno)",
+      level: "med",
+      label: "Sospetto elettrofisiologico (TSI elevato)",
+      text: `Elevata variabilità ciclo-per-ciclo (TSI = ${tsi !== null ? tsi.toFixed(2) + " Hz, soglia > 1.05 Hz" : "elevata"}) o picco slargato (FWHM ${fwhm.toFixed(2)} Hz). Verificare nello spettrogramma STFT eventuali variazioni improvvise di banda (entrainment / distraibilità).`
+    });
+  }
+
+  if (!list.length) {
+    list.push({
+      name: "Pattern spettrale atipico / da correlare clinicamente",
+      level: "low",
+      label: "Non classificato automaticamente",
+      text: `Frequenza dominante a ${f1.toFixed(2)} Hz con ampiezza ${rms.toFixed(1)}. Valutare mioclono ritmico, distonia o artefatti di fissaggio del sensore.`
+    });
+  }
+
+  const order = { high: 0, med: 1, low: 2 };
+  return list.sort((a, b) => order[a.level] - order[b.level]);
+}
+
+function renderHypotheses(hypotheses) {
+  const panel = document.getElementById("dxPanel");
+  panel.innerHTML = hypotheses.map(h => `
+    <div class="dx-card">
+      <div class="dx-header">
+        <span class="dx-title">${h.name}</span>
+        <span class="badge ${h.level}">${h.label}</span>
+      </div>
+      <p class="dx-rationale">${h.text}</p>
+    </div>
+  `).join("");
+}
+
+function exportReport() {
+  if (!lastReport) return;
+  const r = lastReport;
+  const rows = [
+    "Parametro,Valore",
+    `Caso,${r.caseId}`,
+    `Condizione,${r.condition}`,
+    `Finestra_Analizzata_s,${r.tStart.toFixed(1)}-${r.tEnd.toFixed(1)}`,
+    `Frequenza_Campionamento_Hz,${r.fs}`,
+    `Frequenza_Dominante_f1_Hz,${r.f1.toFixed(3)}`,
+    `Ampiezza_RMS_${r.unit},${r.rms.toFixed(3)}`,
+    `Spostamento_Picco_mm,${r.dispMm !== null ? r.dispMm.toFixed(3) : "N/A"}`,
+    `TSI_Hz,${r.tsi !== null ? r.tsi.toFixed(3) : "N/A"}`,
+    `FWHM_Hz,${r.fwhm.toFixed(3)}`,
+    `Shift_Frequenza_Confronto_Hz,${r.deltaF !== null ? r.deltaF.toFixed(3) : "N/A"}`,
+    `Ipotesi_Principale,"${r.hypotheses[0].name} (${r.hypotheses[0].label})"`
+  ];
+  const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${r.caseId.replace(/\s+/g, "_")}_referto_spettrale.csv`;
+  a.click();
+}
+</script>
+</body>
+</html>

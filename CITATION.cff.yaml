@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "Se utilizzi questo software per la tua ricerca, citalo utilizzando i metadati seguenti."
+title: "Analizzatore Spettrale Tremori — WitMotion IMU"
+type: software
+authors:
+  - family-names: "Miccoli"
+    given-names: "Ludovico"
+    orcid: "https://orcid.org/0009-0002-0418-7274"
+date-released: "2026-12-14"
+license: "MIT"
